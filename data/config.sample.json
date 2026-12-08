@@ -1,0 +1,13 @@
+{
+  "reader": {
+    "default": "auto",
+    "model": "glm-4v-plus",
+    "base_url": "https://open.bigmodel.cn/api/paas/v4"
+  },
+  "policy": {
+    "note": "示例配置：密钥不写入文件，只从 OPENAI_API_KEY / O2_API_KEY 读取。",
+    "normalization": "NFKC + strip; 型号比较另忽略拉丁大小写、半角空格与半角连字符",
+    "date_rule": "YYYY-MM-DD，真实公历，闭区间",
+    "decision_order": ["applicability", "conflict", "confirmed_violation", "unknown", "satisfied"]
+  }
+}

@@ -1,0 +1,26 @@
+# 构建产物 / 运行时
+out/
+product/builds/
+product/state.json
+product/*.log
+*.log
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+
+# 编辑器与系统
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# 本地数据（赛事资料与图像不随仓库分发）
+assets/
+data/rules.jsonl
+data/rules_text.txt
+data/scene_overrides.json

@@ -1,0 +1,24 @@
+# 依赖锁定
+
+本作品不依赖任何第三方 Python 包：判定引擎、感知几何、PNG 解码、CLI 与控制台后端全部使用标准库。
+
+```
+# requirements.lock — 运行时依赖（空集即全部）
+# python: >=3.10,<=3.15
+# third-party packages: none
+# 可选（仅感知层，不参与构建与判定）：
+#   - Windows OCR：系统自带 Windows.Media.Ocr（无 pip 依赖）
+#   - 视觉模型：任意 OpenAI 兼容 /chat/completions 端点（HTTP，无 SDK 依赖）
+```
+
+已实测解释器：
+
+| 解释器 | 版本 | 说明 |
+| --- | --- | --- |
+| CPython | 3.15.0 | 本机开发与全部自测 |
+| CPython | 3.12 | 容器基础镜像 `python:3.12-slim` |
+
+锁定策略：
+1. 不引入第三方包，因此无传递依赖、无版本冲突面。
+2. 官方校验工具（`vendor/contracts.py`、`quality.py`、`artifact_hash.py`、`normalization.py`、`plugin_runner.py`）随 `vendor/` 原样分发，不修改（见 NOTICE.md）。
+3. 若评测环境需要隔离，`Dockerfile` 已固定基础镜像并只复制本仓库；`run.sh` 只依赖 `python` 可执行文件。

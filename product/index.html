@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI 商品审核官 · 控制台</title>
+<style>
+:root{
+  --bg:#f5f6f8; --panel:#ffffff; --ink:#141821; --muted:#6b7280; --line:#e3e6ea;
+  --brand:#0f766e; --brand-weak:#e6f4f1; --blue:#1d4ed8; --red:#b42318; --amber:#b45309;
+  --green:#067647; --radius:10px; --shadow:0 1px 2px rgba(16,24,40,.06),0 1px 3px rgba(16,24,40,.1);
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font:14px/1.55 -apple-system,"Segoe UI","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink)}
+a{color:var(--blue);text-decoration:none}
+button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--line);background:#fff;padding:6px 12px;color:var(--ink)}
+button:hover{background:#f3f4f6}
+button.primary{background:var(--brand);border-color:var(--brand);color:#fff}
+button.primary:hover{background:#0d5f59}
+button.ghost{border-color:transparent;background:transparent;color:var(--muted)}
+button.small{padding:3px 9px;font-size:12px}
+button:disabled{opacity:.5;cursor:not-allowed}
+.top{display:flex;align-items:center;gap:18px;background:#fff;border-bottom:1px solid var(--line);padding:10px 22px;position:sticky;top:0;z-index:20}
+.logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:15px}
+.logo .dot{width:22px;height:22px;border-radius:7px;background:linear-gradient(135deg,#0f766e,#0e7490);display:grid;place-items:center;color:#fff;font-size:12px}
+.crumbs{color:var(--muted);font-size:13px}
+.top .spacer{flex:1}
+.pill{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:12px;color:var(--muted);background:#fafafa}
+.pill b{color:var(--ink);font-weight:600}
+.shell{display:grid;grid-template-columns:212px 1fr;min-height:calc(100vh - 52px)}
+nav{border-right:1px solid var(--line);background:#fff;padding:14px 10px}
+nav .group{font-size:11px;letter-spacing:.08em;color:#9aa1ab;padding:10px 12px 4px;text-transform:uppercase}
+nav button{display:flex;width:100%;align-items:center;gap:9px;border:0;background:transparent;padding:8px 12px;border-radius:8px;color:#3d4450;text-align:left}
+nav button:hover{background:#f3f4f6}
+nav button.on{background:var(--brand-weak);color:#0b4f4a;font-weight:600}
+nav .ico{width:16px;text-align:center;opacity:.8}
+main{padding:20px 24px 48px;max-width:1240px}
+h1{font-size:19px;margin:0 0 2px}
+h2{font-size:15px;margin:0 0 10px}
+.sub{color:var(--muted);font-size:13px;margin:0 0 16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px 18px;margin-bottom:16px}
+.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.grid{display:grid;gap:12px}
+.kpis{grid-template-columns:repeat(5,1fr)}
+.kpi{border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:#fff}
+.kpi .n{font-size:24px;font-weight:700;line-height:1.2}
+.kpi .l{color:var(--muted);font-size:12px}
+.kpi.bad .n{color:var(--red)}
+.kpi.ok .n{color:var(--green)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;font-weight:600;color:var(--muted);border-bottom:1px solid var(--line);padding:8px 10px;white-space:nowrap}
+td{border-bottom:1px solid #f0f2f4;padding:8px 10px;vertical-align:top}
+tr:hover td{background:#fbfcfd}
+.mono{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:12px}
+.tag{display:inline-block;padding:1px 7px;border-radius:999px;font-size:11.5px;border:1px solid transparent;white-space:nowrap}
+.tag.pass{background:#e7f6ee;color:#067647;border-color:#b7e4c7}
+.tag.reject{background:#fdecea;color:#b42318;border-color:#f5c2bd}
+.tag.ambiguous{background:#fef3c7;color:#92400e;border-color:#fde68a}
+.tag.built{background:#e7f6ee;color:#067647;border-color:#b7e4c7}
+.tag.failed{background:#fdecea;color:#b42318;border-color:#f5c2bd}
+.tag.pending{background:#eef2f6;color:#475467;border-color:#e4e7ec}
+.tag.building{background:#e0f2fe;color:#075985;border-color:#bae6fd}
+.tag.na{background:#f3f4f6;color:#4b5563;border-color:#e5e7eb}
+.muted{color:var(--muted)}
+.small{font-size:12px}
+textarea{width:100%;min-height:120px;border:1px solid var(--line);border-radius:8px;padding:10px;font-family:ui-monospace,Consolas,monospace;font-size:12px;resize:vertical}
+input[type=text]{border:1px solid var(--line);border-radius:8px;padding:6px 10px;font:inherit;width:100%}
+select{border:1px solid var(--line);border-radius:8px;padding:6px 10px;font:inherit;background:#fff}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:14px}
+.tabs button{border:0;border-bottom:2px solid transparent;border-radius:0;background:transparent;padding:8px 12px;color:var(--muted)}
+.tabs button.on{border-bottom-color:var(--brand);color:var(--ink);font-weight:600}
+.hide{display:none!important}
+.split{display:grid;grid-template-columns:340px 1fr;gap:16px;align-items:start}
+.list{max-height:520px;overflow:auto;border:1px solid var(--line);border-radius:8px}
+.list .item{padding:9px 12px;border-bottom:1px solid #f0f2f4;cursor:pointer;display:flex;justify-content:space-between;gap:8px;align-items:center}
+.list .item:hover{background:#fbfcfd}
+.list .item.on{background:var(--brand-weak)}
+.ev-wrap{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.ev-img{position:relative;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#f8f9fb}
+.ev-img img{display:block;width:100%}
+.bbox{position:absolute;border:2px solid #f97316;background:rgba(249,115,22,.14);border-radius:2px;pointer-events:none}
+.bbox .n{position:absolute;top:-18px;left:-2px;background:#f97316;color:#fff;font-size:10px;padding:0 4px;border-radius:3px;white-space:nowrap}
+.fact{border:1px solid var(--line);border-radius:8px;padding:7px 9px;margin-bottom:6px;font-size:12.5px;background:#fff}
+.fact b{font-weight:600}
+.fact .loc{color:var(--muted);font-size:11.5px}
+.note{background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:10px 12px;font-size:12.5px;color:#7c2d12}
+.err{background:#fef2f2;border:1px solid #fecaca;border-radius:8px;padding:10px 12px;font-size:12.5px;color:#991b1b}
+.okbox{background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;padding:10px 12px;font-size:12.5px;color:#166534}
+.bar{height:8px;background:#eef1f4;border-radius:999px;overflow:hidden}
+.bar > i{display:block;height:100%;background:var(--brand)}
+.toast{position:fixed;right:22px;bottom:22px;background:#111827;color:#fff;padding:10px 14px;border-radius:8px;font-size:13px;opacity:0;transform:translateY(8px);transition:.2s;pointer-events:none;z-index:50;max-width:520px}
+.toast.on{opacity:1;transform:none}
+.offline{position:sticky;top:0;z-index:40;background:#fef2f2;border-bottom:1px solid #fecaca;color:#991b1b;padding:9px 16px;font-size:13px}
+.hint{font-size:12px;color:var(--muted)}
+code{background:#f3f4f6;padding:1px 5px;border-radius:4px;font-size:12px}
+dialog{border:0;border-radius:12px;padding:18px;max-width:760px;width:90%;box-shadow:0 20px 50px rgba(0,0,0,.2)}
+dialog::backdrop{background:rgba(15,23,42,.4)}
+</style>
+</head>
+<body>
+<div class="top">
+  <div class="logo"><span class="dot">审</span>AI 商品审核官</div>
+  <div class="crumbs">本地控制台 · 协议 1.3.1</div>
+  <div class="spacer"></div>
+  <span class="pill">规则 <b id="p-rules">0</b></span>
+  <span class="pill">已构建 <b id="p-built">0</b></span>
+  <span class="pill">失败 <b id="p-failed">0</b></span>
+  <span class="pill">版本 <b id="p-version">—</b></span>
+  <button class="primary" onclick="importRules()">导入全部规则</button>
+</div>
+<div class="shell">
+  <nav>
+    <div class="group">运营</div>
+    <button data-view="rules" class="on"><span class="ico">▤</span>规则管理</button>
+    <button data-view="builds"><span class="ico">◈</span>构建状态</button>
+    <button data-view="audit"><span class="ico">◎</span>审核证据</button>
+    <div class="group">治理</div>
+    <button data-view="versions"><span class="ico">⇄</span>版本比较</button>
+    <button data-view="plugins"><span class="ico">⌁</span>插件配置</button>
+    <div class="group">说明</div>
+    <div style="padding:4px 12px" class="hint">
+      结论三值：通过 / 驳回 / 不确定。<br>证据回查到材料、源页与区域。
+    </div>
+  </nav>
+  <main>
+    <!-- 规则管理 -->
+    <section id="v-rules">
+      <h1>规则管理</h1>
+      <p class="sub">把自然语言规则导入为可构建单元：逐行校验、坏行定位、同 ID 版本去重、单条构建。</p>
+      <div class="card">
+        <div class="row" style="justify-content:space-between">
+          <h2 style="margin:0">规则导入</h2>
+          <div class="row">
+            <input id="imp-path" type="text" style="width:460px" placeholder="留空使用内置 data/rules.jsonl，或填 JSONL 绝对路径">
+            <button onclick="importRules()">导入</button>
+          </div>
+        </div>
+        <div class="row" style="margin-top:10px">
+          <button class="small" onclick="togglePaste()">粘贴 JSONL</button>
+          <span class="hint">坏行会定位到行号并给出原因；重复规则（同 ID+版本）只保留一条。</span>
+        </div>
+        <div id="paste-wrap" class="hide" style="margin-top:10px">
+          <textarea id="imp-text" placeholder='{"rule_id":"R001","version":"3.0","title":"…","rule_text":"…"}'></textarea>
+          <div class="row" style="margin-top:8px"><button class="primary" onclick="importPaste()">导入粘贴内容</button></div>
+        </div>
+        <div id="imp-result" style="margin-top:12px"></div>
+      </div>
+      <div class="card">
+        <div class="row" style="justify-content:space-between">
+          <h2 style="margin:0">规则清单 <span class="muted small" id="rule-count"></span></h2>
+          <div class="row">
+            <select id="rule-filter" onchange="renderRules()">
+              <option value="">全部状态</option>
+              <option value="built">已构建</option>
+              <option value="failed">构建失败</option>
+              <option value="pending">待构建</option>
+            </select>
+            <button onclick="buildAll()">批量构建全部</button>
+          </div>
+        </div>
+        <div style="max-height:560px;overflow:auto;margin-top:10px">
+          <table>
+            <thead><tr><th style="width:64px">规则</th><th style="width:52px">版本</th><th>标题</th><th style="width:86px">状态</th><th style="width:150px">产物版本</th><th style="width:120px">操作</th></tr></thead>
+            <tbody id="rule-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 构建状态 -->
+    <section id="v-builds" class="hide">
+      <h1>构建状态</h1>
+      <p class="sub">每条规则一个真实子进程构建；退出码、耗时、产物哈希与规则源哈希全部留痕，可重试、可中断恢复。</p>
+      <div class="grid kpis" style="margin-bottom:16px">
+        <div class="kpi"><div class="n" id="k-rules">0</div><div class="l">规则总数</div></div>
+        <div class="kpi ok"><div class="n" id="k-built">0</div><div class="l">已构建</div></div>
+        <div class="kpi bad"><div class="n" id="k-failed">0</div><div class="l">构建失败</div></div>
+        <div class="kpi"><div class="n" id="k-pending">0</div><div class="l">待构建</div></div>
+        <div class="kpi"><div class="n" id="k-building">0</div><div class="l">构建中</div></div>
+      </div>
+      <div class="card">
+        <div class="row" style="justify-content:space-between">
+          <h2 style="margin:0">失败记录</h2>
+          <button class="small" onclick="retryAllFailed()">重试全部失败</button>
+        </div>
+        <div id="failed-box" style="margin-top:10px"></div>
+      </div>
+      <div class="card">
+        <h2>运行记录</h2>
+        <p class="hint" style="margin-top:-4px">记录导入、构建、恢复、激活、回滚与插件评估；服务重启后中断的构建会在此显示为“启动恢复”。</p>
+        <div id="event-body" style="max-height:220px;overflow:auto"></div>
+      </div>
+      <div class="card">
+        <h2>构建历史</h2>
+        <div style="max-height:420px;overflow:auto">
+          <table>
+            <thead><tr><th>构建 ID</th><th>规则</th><th>状态</th><th>退出码</th><th>耗时</th><th>产物哈希</th><th>操作</th></tr></thead>
+            <tbody id="build-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 审核证据 -->
+    <section id="v-audit" class="hide">
+      <h1>审核证据</h1>
+      <p class="sub">每个结论回查到：规则 ID / 版本 → 原文 → 材料 / 源页 / 归一化区域 → 事实文本 → 产物版本与哈希。</p>
+      <div class="split">
+        <div class="card" style="padding:10px">
+          <div class="row" style="justify-content:space-between;margin-bottom:8px">
+            <b class="small">公开审核单元</b>
+            <span class="row" style="gap:8px"><span class="hint" id="unit-count"></span>
+              <button class="small" onclick="exportResults()">导出结果</button></span>
+          </div>
+          <div class="list" id="unit-list"></div>
+        </div>
+        <div id="unit-detail"><div class="card"><div class="muted">选择左侧任一单元查看结论与证据。</div></div></div>
+      </div>
+    </section>
+
+    <!-- 版本比较 -->
+    <section id="v-versions" class="hide">
+      <h1>版本比较</h1>
+      <p class="sub">比较基线与候选：修复了哪些单元、是否引入新错误、整组对照是否仍全对。激活需人工确认，可随时回滚。</p>
+      <div class="card">
+        <div class="row">
+          <label class="small muted">基线</label>
+          <select id="cmp-base" style="min-width:220px"></select>
+          <label class="small muted">候选</label>
+          <select id="cmp-cand" style="min-width:220px"></select>
+          <button class="primary" onclick="compare()">比较</button>
+          <span class="spacer" style="flex:1"></span>
+          <button onclick="activate()">激活候选</button>
+          <button onclick="rollback()">回滚到基线</button>
+        </div>
+        <div id="cmp-result" style="margin-top:14px"></div>
+      </div>
+      <div class="card">
+        <h2>版本与操作时间线</h2>
+        <div id="version-timeline"></div>
+      </div>
+    </section>
+
+    <!-- 插件配置 -->
+    <section id="v-plugins" class="hide">
+      <h1>插件配置</h1>
+      <p class="sub">三个评估插件：结论质量（Q=0.7×准确率+0.3×二分类一致率）、证据依据（材料/页码/区域可回查，事实文本可支撑）与结论自检（字段、枚举、三值语义与证据形状体检）。</p>
+      <div class="card">
+        <div class="row" style="justify-content:space-between">
+          <h2 style="margin:0">已注册插件</h2>
+          <div class="row">
+            <button onclick="runPlugins()">运行评估</button>
+          </div>
+        </div>
+        <div id="plugin-list" style="margin-top:10px"></div>
+      </div>
+      <div class="card">
+        <h2>最近报告</h2>
+        <div id="plugin-report"></div>
+      </div>
+    </section>
+  </main>
+</div>
+<div class="offline" id="offline" hidden><b>后端未连接</b>：无法读取构建状态。请确认 <code>python product/server.py</code> 已启动；本页会在 5 秒后自动重试。</div>
+<div class="toast" id="toast"></div>
+<dialog id="zoom"><div class="row" style="justify-content:space-between;margin-bottom:8px"><b id="zoom-cap">证据原图</b><button class="small" onclick="document.getElementById('zoom').close()">关闭</button></div><img id="zoom-img" style="width:100%;display:block;border-radius:8px"></dialog>
+
+<script>
+const $ = (s) => document.querySelector(s);
+let STATE = null;
+
+function toast(msg, bad) {
+  const el = $("#toast");
+  el.textContent = msg; el.style.background = bad ? "#991b1b" : "#111827"; el.classList.add("on");
+  clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove("on"), 2600);
+}
+async function api(path, opts) {
+  const res = await fetch(path, opts);
+  const data = await res.json().catch(() => ({error: "响应不是 JSON"}));
+  if (!res.ok) throw new Error(data.error || ("HTTP " + res.status));
+  return data;
+}
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+document.querySelectorAll("nav button[data-view]").forEach(btn => {
+  btn.onclick = () => {
+    document.querySelectorAll("nav button").forEach(b => b.classList.remove("on"));
+    btn.classList.add("on");
+    ["rules","builds","audit","versions","plugins"].forEach(v => $("#v-" + v).classList.toggle("hide", v !== btn.dataset.view));
+    if (btn.dataset.view === "audit") loadUnits();
+    if (btn.dataset.view === "versions") renderVersions();
+    if (btn.dataset.view === "plugins") renderPlugins();
+    history.replaceState(null, "", "#" + btn.dataset.view);
+  };
+});
+function openView(name){
+  const btn = document.querySelector(`nav button[data-view="${name}"]`);
+  if (btn) btn.click();
+}
+
+function togglePaste(){ $("#paste-wrap").classList.toggle("hide"); }
+async function importRules(){
+  const path = $("#imp-path").value.trim();
+  try {
+    const r = await api("/api/import", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify(path ? {path} : {})});
+    renderImport(r); await refresh();
+  } catch(e){ toast("导入失败：" + e.message, true); }
+}
+async function importPaste(){
+  const text = $("#imp-text").value;
+  if (!text.trim()) return toast("内容为空", true);
+  try {
+    const r = await api("/api/import", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({text, source:"粘贴内容"})});
+    renderImport(r); await refresh();
+  } catch(e){ toast("导入失败：" + e.message, true); }
+}
+function renderImport(r){
+  const box = $("#imp-result");
+  const errs = r.errors || [];
+  box.innerHTML = `<div class="${errs.length ? 'note' : 'okbox'}">
+    本次新增 <b>${r.added}</b> 条，已存在跳过 <b>${r.skipped || 0}</b> 条，当前共 <b>${r.total}</b> 条；解析问题 <b>${errs.length}</b> 行。
+    ${errs.length ? "下表给出坏行定位，可直接修源文件后重导。" : "全部行通过校验（JSON 合法、必填字段齐全、无重复）。同 ID+版本只保留一条。"}
+  </div>` + (errs.length ? `<table style="margin-top:8px"><thead><tr><th style="width:60px">行号</th><th>原因</th></tr></thead><tbody>${errs.map(e => `<tr><td class="mono">${e.line}</td><td>${esc(e.error)}</td></tr>`).join("")}</tbody></table>` : "");
+}
+
+function statusOf(r){
+  const b = (STATE.builds || []).find(x => x.rule_id === r.rule_id && x.version === r.version);
+  return b ? b : null;
+}
+function renderRules(){
+  const filter = $("#rule-filter").value;
+  const rows = (STATE.rules || []).map(r => {
+    const b = statusOf(r);
+    const st = b ? b.status : "pending";
+    return {...r, _b: b, _st: st};
+  }).filter(r => !filter || r._st === filter);
+  $("#rule-count").textContent = `共 ${STATE.rules.length} 条 · 显示 ${rows.length} 条`;
+  $("#rule-body").innerHTML = rows.map(r => {
+    const b = r._b || {};
+    return `<tr>
+      <td class="mono"><b>${esc(r.rule_id)}</b></td>
+      <td class="mono">${esc(r.version)}</td>
+      <td>${esc(r.title)}<div class="hint">${esc((r.rule_text||"").slice(0,64))}…</div></td>
+      <td><span class="tag ${r._st}">${({built:"已构建",failed:"失败",pending:"待构建",building:"构建中"})[r._st]||r._st}</span></td>
+      <td class="mono small">${b.artifact_version ? esc(b.artifact_version) : "—"}</td>
+      <td><button class="small" ${r._st==="building"?"disabled":""} onclick="buildOne('${r.rule_id}','${r.version}')">${r._st==="built"?"重建":"构建"}</button>
+          ${b && b.error ? `<button class="small" onclick="showErr('${b.build_id}')">错误</button>`:""}</td>
+    </tr>`;
+  }).join("") || `<tr><td colspan="6" class="muted">没有匹配的规则</td></tr>`;
+}
+function showErr(id){
+  const b = (STATE.builds||[]).find(x => x.build_id === id);
+  if (b) toast("构建失败：" + (b.error || "unknown"), true);
+}
+async function buildOne(rule_id, version){
+  toast(`正在构建 ${rule_id}@${version}…`);
+  try { await api("/api/build", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({rule_id, version})}); await refresh(); toast("构建完成"); }
+  catch(e){ toast("构建失败：" + e.message, true); }
+}
+async function buildAll(){
+  try { const r = await api("/api/build", {method:"POST", headers:{"Content-Type":"application/json"}, body:"{}"}); await refresh(); toast(`已构建 ${r.built} 条`); }
+  catch(e){ toast("批量构建失败：" + e.message, true); }
+}
+async function retryAllFailed(){
+  const failed = (STATE.builds||[]).filter(b => b.status === "failed");
+  for (const b of failed){ try { await api("/api/build/retry", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({build_id:b.build_id})}); } catch(e){} }
+  await refresh(); toast("已重试");
+}
+function renderBuilds(){
+  const c = STATE.counts || {};
+  $("#k-rules").textContent = c.rules ?? 0; $("#k-built").textContent = c.built ?? 0;
+  $("#k-failed").textContent = c.failed ?? 0; $("#k-pending").textContent = c.pending ?? 0;
+  $("#k-building").textContent = c.building ?? 0;
+  const failed = c.failed_records || [];
+  $("#failed-box").innerHTML = failed.length
+    ? `<table><thead><tr><th>规则</th><th>构建 ID</th><th>错误</th><th style="width:80px">操作</th></tr></thead><tbody>${failed.map(f => `<tr><td class="mono">${esc(f.rule_id)}@${esc(f.version)}</td><td class="mono small">${esc(f.build_id)}</td><td class="small">${esc(f.error)}</td><td><button class="small" onclick="retryOne('${f.build_id}')">重试</button></td></tr>`).join("")}</tbody></table>`
+    : `<div class="okbox">没有构建失败记录。失败不会停在中间态，重试幂等：同一规则只保留一个活动构建。</div>`;
+  $("#build-body").innerHTML = (STATE.builds||[]).map(b => `<tr>
+    <td class="mono small">${esc(b.build_id)}</td><td class="mono">${esc(b.rule_id)}@${esc(b.version)}</td>
+    <td><span class="tag ${esc(b.status)}">${({built:"已构建",failed:"失败",pending:"待构建",building:"构建中"})[b.status]||esc(b.status)}</span></td>
+    <td class="mono">${b.exit_code ?? "—"}</td><td class="mono small">${b.duration_ms ? b.duration_ms + " ms" : "—"}</td>
+    <td class="mono small">${b.artifact_sha256 ? esc(b.artifact_sha256.slice(0,16)) : "—"}</td>
+    <td><button class="small" onclick="retryOne('${b.build_id}')">重跑</button></td></tr>`).join("") || `<tr><td colspan="7" class="muted">还没有构建记录</td></tr>`;
+  const events = STATE.events || [];
+  $("#event-body").innerHTML = events.length
+    ? `<table><thead><tr><th style="width:150px">时间</th><th style="width:90px">类型</th><th>详情</th></tr></thead><tbody>${events.map(e => `<tr><td class="mono small">${esc(e.at)}</td><td><span class="tag">${esc(e.kind)}</span></td><td class="small">${esc(e.detail)}</td></tr>`).join("")}</tbody></table>`
+    : `<div class="muted small">暂无运行记录</div>`;
+}
+async function retryOne(id){
+  try { await api("/api/build/retry", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({build_id:id})}); await refresh(); toast("重试完成"); }
+  catch(e){ toast("重试失败：" + e.message, true); }
+}
+
+let UNITS = [];
+async function exportResults(){
+  try {
+    const r = await api("/api/export", {method:"GET"});
+    toast(`已导出 ${r.units} 条（${r.export}）`);
+  } catch(e){ toast("导出失败：" + e.message, true); }
+}
+async function loadUnits(){
+  UNITS = STATE.audit_units || [];
+  $("#unit-count").textContent = UNITS.length + " 个";
+  const list = $("#unit-list");
+  const meta = STATE.unit_meta || {};
+  list.innerHTML = UNITS.map(id => {
+    const m = meta[id] || {};
+    const lab = m.label || "na";
+    return `<div class="item" data-id="${id}" onclick="loadUnit('${id}', this)">
+      <span><span class="mono">${esc(m.rule_id || id.slice(0, 10))}</span> <span class="hint">${esc(m.rule_version || "")}</span></span>
+      <span class="tag ${lab}">${({pass:"通过",reject:"驳回",ambiguous:"不确定"})[m.label] || "—"}</span></div>`;
+  }).join("");
+  if (UNITS.length) loadUnit(UNITS[0], list.firstElementChild);
+}
+async function loadUnit(id, el){
+  document.querySelectorAll("#unit-list .item").forEach(x => x.classList.remove("on"));
+  if (el) el.classList.add("on");
+  const u = await api("/api/audit?unit=" + encodeURIComponent(id));
+  const rule = (STATE.rules||[]).find(r => r.rule_id === u.rule_id && r.version === u.rule_version) || {};
+  const labelCls = u.label || "ambiguous";
+  const app = u.applicability === "not_applicable" ? `<span class="tag na">不适用</span>` : `<span class="small muted">适用性：${esc(u.applicability)}</span>`;
+  const evs = (u.evidence||[]).map((e,i) => {
+    const mat = (u.materials||[]).find(m => m.material_id === e.material_id) || {};
+    const pct = e.bbox ? `x ${(e.bbox[0]*100).toFixed(1)}% · y ${(e.bbox[1]*100).toFixed(1)}% · w ${((e.bbox[2]-e.bbox[0])*100).toFixed(1)}% · h ${((e.bbox[3]-e.bbox[1])*100).toFixed(1)}%` : "无区域";
+    return `<div class="fact"><b>${i+1}. ${esc(e.fact)}</b>
+      <div class="loc">材料 ${esc(e.material_id)} · 源页 ${esc(e.page_index)} · ${esc(mat.face||"")} · ${pct}</div></div>`;
+  }).join("");
+  const srcTypes = (u.materials||[]).map(m => `材料 ${esc(m.material_id)} · ${esc(m.face||"")} · 源页 ${esc(m.page_index)}`).join("<br>");
+  const imgs = (u.materials||[]).map(m => {
+    const boxes = (u.evidence||[]).filter(e => e.material_id === m.material_id && e.bbox)
+      .map((e,i) => `<div class="bbox" style="left:${e.bbox[0]*100}%;top:${e.bbox[1]*100}%;width:${(e.bbox[2]-e.bbox[0])*100}%;height:${(e.bbox[3]-e.bbox[1])*100}%"><span class="n">${esc((e.fact||"").slice(0,16))}</span></div>`).join("");
+    return `<div class="ev-img"><img src="/assets/${encodeURI(m.relative_path)}" alt="${esc(m.material_id)}" style="cursor:zoom-in" onclick="zoom(this.src, '${esc(m.material_id)} · 源页 ${esc(m.page_index)}')">${boxes}
+      <div style="position:absolute;left:6px;bottom:6px;background:rgba(17,24,39,.72);color:#fff;font-size:11px;padding:2px 6px;border-radius:4px">${esc(m.material_id)} · 页 ${esc(m.page_index)}</div></div>`;
+  }).join("");
+  $("#unit-detail").innerHTML = `
+    <div class="card">
+      <div class="row" style="justify-content:space-between">
+        <div><span class="tag ${labelCls}">${({pass:"通过",reject:"驳回",ambiguous:"不确定"})[u.label]||esc(u.label)}</span>
+          ${app} <span class="mono small" style="margin-left:8px">${esc(u.rule_id)}@${esc(u.rule_version)}</span></div>
+        <span class="hint">产物 ${esc(u.artifact_version)}</span>
+      </div>
+      <h2 style="margin:12px 0 6px">结论理由</h2>
+      <div>${esc(u.reason)}</div>
+      <div class="row" style="margin-top:10px"><span class="hint">reason_code</span> <code>${esc(u.reason_code)}</code></div>
+    </div>
+    <div class="card">
+      <h2>规则原文（可追溯）</h2>
+      <div class="small" style="white-space:pre-wrap">${esc(rule.rule_text || "（规则库中未找到该版本原文）")}</div>
+      <div class="hint" style="margin-top:8px">${esc(rule.title || "")} ${rule.source_sha256 ? "· 原文 SHA256 " + esc(rule.source_sha256.slice(0,16)) : ""}</div>
+    </div>
+    <div class="card">
+      <h2>材料与区域（点击事实可在图上定位）</h2>
+      <div class="ev-wrap">${imgs || '<div class="muted small">本单元没有材料</div>'}</div>
+      <div class="hint" style="margin-top:8px">${srcTypes}</div>
+    </div>
+    <div class="card">
+      <h2>证据事实</h2>
+      ${evs || '<div class="muted small">该结论按规则允许不附视觉证据（如不适用/证据不足）。</div>'}
+    </div>
+    <div class="card">
+      <h2>整改建议</h2>
+      <div id="remedy-list" class="muted small">加载中…</div>
+    </div>`;
+  fillRemedy(id);
+}
+
+async function fillRemedy(id){
+  const box = $("#remedy-list");
+  if (!box) return;
+  try {
+    const r = await api("/api/remedy?unit=" + encodeURIComponent(id));
+    const acts = r.actions || [];
+    if (!acts.length){ box.innerHTML = '<span class="muted">无需整改（结论为通过或不适用）。</span>'; return; }
+    const kind = {resupply:"补材料", correct_field:"改字段", replace_material:"换证明", fix_layout:"改版式", clarify_rule:"规则澄清"};
+    box.innerHTML = acts.map(a => `<div class="fact"><b>${esc(a.text)}</b>
+      <div class="loc">${esc(kind[a.action_type] || a.action_type)} · 依据 ${esc(a.basis)}</div></div>`).join("");
+  } catch(e) {
+    box.innerHTML = '<span class="muted">整改建议暂不可用</span>';
+  }
+}
+
+function renderVersions(){
+  const vs = STATE.versions||[];
+  const opts = vs.map(v => `<option value="${esc(v.version)}">${esc(v.version)} · ${v.kind==="baseline"?"基线":"候选"} · ${v.units} 单元</option>`).join("");
+  const act = STATE.active_version || "public-reference";
+  $("#cmp-base").innerHTML = opts || `<option value="public-reference">public-reference</option>`;
+  $("#cmp-cand").innerHTML = opts || `<option value="public-reference">public-reference</option>`;
+  if (STATE.baseline_version) $("#cmp-base").value = STATE.baseline_version;
+  const cands = vs.filter(v => v.version !== (STATE.baseline_version || "public-reference"));
+  $("#cmp-cand").value = (cands[0] || {}).version || act;
+  $("#version-timeline").innerHTML = vs.length
+    ? `<table><thead><tr><th>版本</th><th>类型</th><th>预测哈希</th><th>单元</th><th>状态</th></tr></thead><tbody>${vs.map(v => `<tr><td class="mono">${esc(v.version)}</td><td>${v.kind==="baseline"?"基线":"候选"}</td><td class="mono small">${esc((v.sha256||"").slice(0,16))}…</td><td>${v.units}</td><td>${v.version===act?'<span class="tag built">使用中</span>':'<span class="muted small">可切换</span>'}</td></tr>`).join("")}</tbody></table>`
+    : `<div class="muted small">尚未激活任何产物版本；当前使用公开参考版本 public-reference。</div>`;
+}
+async function compare(){
+  try {
+    const r = await api("/api/compare", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({baseline:$("#cmp-base").value, candidate:$("#cmp-cand").value})});
+    const fixed = r.fixed||[], broken = r.new_errors||[];
+    $("#cmp-result").innerHTML = `
+      <div class="grid" style="grid-template-columns:1fr 1fr 1fr;gap:12px">
+        <div class="kpi"><div class="l">基线准确率（${esc(r.baseline.version)}）</div><div class="n">${(r.baseline.accuracy*100).toFixed(1)}%</div></div>
+        <div class="kpi"><div class="l">候选准确率（${esc(r.candidate.version)}）</div><div class="n">${(r.candidate.accuracy*100).toFixed(1)}%</div></div>
+        <div class="kpi ${broken.length? 'bad':'ok'}"><div class="l">新增错误</div><div class="n">${broken.length}</div></div>
+      </div>
+      <div class="${broken.length? 'err':'okbox'}" style="margin-top:12px">
+        修复 <b>${fixed.length}</b> 个单元${fixed.length? "：" + fixed.map(esc).join("、"):""}；
+        ${broken.length? "新增错误：" + broken.map(esc).join("、") : "没有引入新错误，保持单调改进。"}
+      </div>`;
+  } catch(e){ toast("比较失败：" + e.message, true); }
+}
+async function activate(){
+  try { const v = $("#cmp-cand").value; await api("/api/activate", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({version:v})}); await refresh(); toast("已激活 " + v); }
+  catch(e){ toast("激活失败：" + e.message, true); }
+}
+async function rollback(){
+  try { const r = await api("/api/rollback", {method:"POST", headers:{"Content-Type":"application/json"}, body:"{}"}); await refresh(); toast("已回滚到 " + r.active_version); }
+  catch(e){ toast("回滚失败：" + e.message, true); }
+}
+
+function renderPlugins(){
+  $("#plugin-list").innerHTML = (STATE.plugins||[]).map(p => `
+    <div class="row" style="justify-content:space-between;border-bottom:1px solid #f0f2f4;padding:10px 0">
+      <div><b class="mono">${esc(p.id)}</b><div class="hint">${esc(p.path)}</div></div>
+      <label class="small"><input type="checkbox" ${p.enabled?"checked":""} onchange="togglePlugin('${p.id}', this.checked)"> 启用</label>
+    </div>`).join("") || `<div class="muted small">未注册插件</div>`;
+  const rep = (STATE.plugin_reports||[])[0];
+  if (!rep){ $("#plugin-report").innerHTML = `<div class="muted small">尚未运行评估。</div>`; return; }
+  $("#plugin-report").innerHTML = `<div class="hint" style="margin-bottom:8px">${esc(rep.at)}</div>` + rep.reports.map(r => {
+    if (r.skipped) return `<div class="note" style="margin-bottom:8px"><b>${esc(r.plugin_id)}</b> 已禁用：未调用插件，invocations=${r.invocations}，metrics 为空。</div>`;
+    const m = Object.entries(r.metrics||{}).map(([k,v]) => `<span class="pill" style="margin:3px 4px 0 0">${esc(k)} <b>${v===null?"null":esc(v)}</b></span>`).join("");
+    const err = (r.errors||[])[0];
+    const errBox = err ? `<div class="note" style="margin-top:8px"><b>失败原因（${esc(err.code||"plugin_failed")}）</b>
+      <div class="mono small" style="white-space:pre-wrap;max-height:96px;overflow:auto;margin-top:4px">${esc((err.detail||"").slice(-600))}</div>
+      <div class="small" style="margin-top:6px">审核原输出未被修改；可修正插件后点下方「运行评估」重试。</div></div>` : "";
+    return `<div class="card" style="margin:0 0 10px;box-shadow:none"><div class="row" style="justify-content:space-between"><b class="mono">${esc(r.plugin_id)}</b>${err ? `<span class="tag failed">error ${esc(err.code||"")}</span>` : '<span class="tag built">ok</span>'}</div><div style="margin-top:8px">${m || '<span class="muted small">metrics 为空</span>'}</div>${errBox}</div>`;
+  }).join("");
+}
+async function togglePlugin(id, enabled){
+  try { await api("/api/plugins", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({id, enabled})}); await refresh(); }
+  catch(e){ toast("切换失败：" + e.message, true); }
+}
+async function runPlugins(){
+  try { const r = await api("/api/evaluate", {method:"POST", headers:{"Content-Type":"application/json"}, body:"{}"}); await refresh(); toast("评估完成"); }
+  catch(e){ toast("评估失败：" + e.message, true); }
+}
+
+function zoom(src, cap){
+  $("#zoom-img").src = src; $("#zoom-cap").textContent = cap || "证据原图";
+  $("#zoom").showModal();
+}
+
+async function refresh(){  STATE = await api("/api/state");
+  $("#offline").hidden = true;
+  $("#p-rules").textContent = (STATE.rules||[]).length;
+  $("#p-built").textContent = (STATE.counts||{}).built ?? 0;
+  $("#p-failed").textContent = (STATE.counts||{}).failed ?? 0;
+  $("#p-version").textContent = STATE.active_version || "public-reference";
+  renderRules(); renderBuilds();
+  if (!$("#v-versions").classList.contains("hide")) renderVersions();
+  if (!$("#v-plugins").classList.contains("hide")) renderPlugins();
+}
+
+let retryTimer = null;
+async function boot(){
+  try { await refresh(); }
+  catch(e){
+    $("#offline").hidden = false;
+    $("#offline").querySelector("b").textContent = "后端未连接：" + e.message;
+    clearTimeout(retryTimer);
+    retryTimer = setTimeout(boot, 5000);
+    return;
+  }
+  const name = (location.hash || "").replace("#", "");
+  if (["rules","builds","audit","versions","plugins"].includes(name)) openView(name);
+}
+boot();
+</script>
+</body>
+</html>
